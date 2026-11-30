@@ -22,7 +22,7 @@ public class ActivityListener {
 
     @RetryableTopic(
             attempts = "4",
-            backoff = @BackOff(delay = 1000, multiplier = 2.0, maxDelay = 10000),
+            backOff  = @BackOff(delay = 1000, multiplier = 2.0, maxDelay = 10000),
             exclude = IllegalArgumentException.class)
     @KafkaListener(topics = "${kafka.topic.name}", groupId = "activity-processor-group")
     public void processActivity(Activity activity) {
