@@ -1,0 +1,63 @@
+services:
+  configserver:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/${GHCR_REPOSITORY:?Set GHCR_REPOSITORY}-configserver:${IMAGE_TAG:-latest}
+    ports:
+      - "8888:8888"
+
+  eureka:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/${GHCR_REPOSITORY:?Set GHCR_REPOSITORY}-eureka:${IMAGE_TAG:-latest}
+    ports:
+      - "8761:8761"
+
+  gateway:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/${GHCR_REPOSITORY:?Set GHCR_REPOSITORY}-gateway:${IMAGE_TAG:-latest}
+    depends_on:
+      - configserver
+      - eureka
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://configserver:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://host.docker.internal:8181/realms/fitness-realm/protocol/openid-connect/certs}
+    ports:
+      - "8080:8080"
+
+  userservice:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/${GHCR_REPOSITORY:?Set GHCR_REPOSITORY}-userservice:${IMAGE_TAG:-latest}
+    depends_on:
+      - configserver
+      - eureka
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://configserver:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+      USER_DB_URL: ${USER_DB_URL:-jdbc:postgresql://host.docker.internal:5432/fitness-microuser}
+      USER_DB_USERNAME: ${USER_DB_USERNAME:?Set USER_DB_USERNAME}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?Set USER_DB_PASSWORD}
+    ports:
+      - "8081:8081"
+
+  activityservice:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/${GHCR_REPOSITORY:?Set GHCR_REPOSITORY}-activityservice:${IMAGE_TAG:-latest}
+    depends_on:
+      - configserver
+      - eureka
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://configserver:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+      ACTIVITY_MONGODB_URI: ${ACTIVITY_MONGODB_URI:-mongodb://host.docker.internal:27017/activity}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-host.docker.internal:9092}
+    ports:
+      - "8082:8082"
+
+  aiservice:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/${GHCR_REPOSITORY:?Set GHCR_REPOSITORY}-aiservice:${IMAGE_TAG:-latest}
+    depends_on:
+      - configserver
+      - eureka
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://configserver:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+      AI_MONGODB_URI: ${AI_MONGODB_URI:-mongodb://host.docker.internal:27017/activity-ai}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-host.docker.internal:9092}
+      GEMINI_KEY: ${GEMINI_KEY:?Set GEMINI_KEY}
+    ports:
+      - "8083:8083"
